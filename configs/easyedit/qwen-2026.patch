@@ -28,18 +28,32 @@
      eigvals, eigvecs = eigh(C)
 --- a/easyeditor/models/eamet/eamet_main.py
 +++ b/easyeditor/models/eamet/eamet_main.py
-@@ -285,10 +285,8 @@
- 
-         cov_mat = hparams.mom2_update_weight[i] * cov.double() + (layer_ks @ layer_ks.T)
+@@ -286,8 +286,8 @@
+-        cov_mat = hparams.mom2_update_weight[i] * cov.double() + (layer_ks @ layer_ks.T)
++        cov_mat = cov.double().mul_(hparams.mom2_update_weight[i])
++        cov_mat.add_(layer_ks @ layer_ks.T)
          start_time = time.time()
 -        adj_k = torch.inverse(cov_mat.to(device)) @ layer_ks
 +        adj_k = torch.linalg.solve(cov_mat.to(device), layer_ks)
++        del cov_mat
          print(f"computing inverse takes:{time.time()-start_time}")
 -        norm_of_inv= torch.norm(torch.inverse(cov_mat.to("cpu")))
 -        print(f"norm of inv:{norm_of_inv}")
          resid = targets / (len(edit_layers) - i) # Distribute residual across layers
          upd_matrix = resid @ adj_k.T
- 
+@@ -297,3 +297,3 @@
+         upd_matrix = upd_matrix_match_shape(upd_matrix, weights[weight_name].shape)
+-        scaled_cov = hparams.mom2_update_weight[i] * cov.double()
++        scaled_cov = cov.double().mul_(hparams.mom2_update_weight[i])
+         failure_norm = upd_matrix @ scaled_cov
+@@ -319,6 +319,3 @@
+         # Clear GPU memory
+-        cov.cpu()
+-        for x in [layer_ks, targets]:
+-            x.cpu()
+-            del x
++        del cov, layer_ks, targets, scaled_cov, failure_norm, locality_norm, target_key
+         torch.cuda.empty_cache()
 --- a/easyeditor/models/rome/layer_stats.py
 +++ b/easyeditor/models/rome/layer_stats.py
 @@ -1,8 +1,9 @@
