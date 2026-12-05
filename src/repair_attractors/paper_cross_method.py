@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+from io import StringIO
 from pathlib import Path
 
 import numpy as np
@@ -67,6 +68,29 @@ def capture(model, tokenizer, rows, method):
     return evaluate_rows(rows, texts, method, "cross_method"), states
 
 
+
+def save_capture_chunk(folder, last_batch, chunk):
+    indices, frames, states = zip(*chunk)
+    path = folder / f"{last_batch:04}.npz"
+    temporary = path.with_suffix(".tmp")
+    with temporary.open("wb") as output:
+        np.savez(output, index=np.concatenate(indices),
+                 responses=pd.concat(frames, ignore_index=True).to_json(orient="records", force_ascii=False),
+                 states=np.concatenate(states).astype(np.float16))
+    temporary.replace(path)
+
+
+def read_capture_chunks(folder):
+    recorded = []
+    last_batch = 0
+    for path in sorted(folder.glob("*.npz")):
+        with np.load(path) as chunk:
+            frame = pd.read_json(StringIO(chunk["responses"].item()), orient="records")
+            recorded.append((chunk["index"], frame, chunk["states"]))
+        last_batch = int(path.stem)
+    return recorded, last_batch
+
+
 def collect(args, by_case):
     torch.manual_seed(SEED)
     model, tokenizer = load_causal_lm(args.checkpoint or BASE_MODEL, "float16", args.device)
@@ -87,14 +111,26 @@ def collect(args, by_case):
                                           args.stats_dir, args.device, args.data)
         batches = [(requests, rows) for requests, rows in edit_batches(args.data, args.cohort, 8, args.method)
                    if any(request["case_id"] in by_case for request in requests)]
-        for index, requests, _, _ in applied_batches(model, tokenizer, apply, hparams, batches, args.method):
+        folder = args.output / f"{args.method}_batches"
+        first_batch = 0
+        if args.resume:
+            folder.mkdir(parents=True, exist_ok=True)
+            recorded, first_batch = read_capture_chunks(folder)
+        pending = []
+        for index, requests, _, _ in applied_batches(
+                model, tokenizer, apply, hparams, batches, args.method, first_batch):
             model.eval()
             items = [(request["case_id"], row) for request in requests
                      for row, _ in by_case.get(request["case_id"], ())]
             frame, states = capture(model, tokenizer, [row for _, row in items], args.method)
-            recorded.append(([positions[case, row["id"]] for case, row in items], frame, states))
+            pending.append(([positions[case, row["id"]] for case, row in items], frame, states))
+            if args.resume and (len(pending) == 10 or index == len(batches)):
+                save_capture_chunk(folder, index, pending)
+                recorded.extend(pending)
+                pending.clear()
             if index == 1 or index % 20 == 0 or index == len(batches):
                 print(f"{args.method}: captured {index}/{len(batches)} edit batches", flush=True)
+        recorded.extend(pending)
 
     indices = np.concatenate([np.asarray(index) for index, _, _ in recorded])
     if not np.array_equal(np.sort(indices), np.arange(len(order))):
@@ -199,6 +235,7 @@ def main():
     parser.add_argument("--checkpoint")
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--subjects", type=int, default=120)
+    parser.add_argument("--resume", action="store_true", help="Save and resume completed weight-edit batches.")
     args = parser.parse_args()
     by_case = diagnostic_cohort(args.data, args.cohort, args.subjects)
     print(f"{len(by_case)} repair cases, {sum(map(len, by_case.values()))} queries", flush=True)

@@ -78,3 +78,13 @@
          if hasattr(model.config, 'n_positions'):
              maxlen = model.config.n_positions
          elif hasattr(model.config, 'max_sequence_length'):
+diff --git a/easyeditor/models/rome/repr_tools.py b/easyeditor/models/rome/repr_tools.py
+--- a/easyeditor/models/rome/repr_tools.py
++++ b/easyeditor/models/rome/repr_tools.py
+@@ -157,5 +157,6 @@
+                 layer=module_name,
+                 retain_input=tin,
+                 retain_output=tout,
++                stop=True,
+             ) as tr:
+                 model(**contexts_tok)
