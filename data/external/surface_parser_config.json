@@ -1,0 +1,429 @@
+{
+  "aliases": {
+    "Q16": [
+      "Canada",
+      "Canadá",
+      "كندا",
+      "カナダ",
+      "加拿大"
+    ],
+    "Q17": [
+      "Giappone",
+      "Japan",
+      "Japón",
+      "اليابان",
+      "日本"
+    ],
+    "Q20": [
+      "Noruega",
+      "Norvegia",
+      "Norway",
+      "النرويج",
+      "ノルウェー",
+      "挪威"
+    ],
+    "Q27": [
+      "Ireland",
+      "Irlanda",
+      "جمهورية أيرلندا",
+      "アイルランド",
+      "愛爾蘭共和國"
+    ],
+    "Q28": [
+      "Hungary",
+      "Hungría",
+      "Ungheria",
+      "المجر",
+      "ハンガリー",
+      "匈牙利"
+    ],
+    "Q30": [
+      "Estados Unidos",
+      "Stati Uniti d'America",
+      "United States",
+      "الولايات المتحدة",
+      "アメリカ合衆国",
+      "美國"
+    ],
+    "Q33": [
+      "Finland",
+      "Finlandia",
+      "فنلندا",
+      "フィンランド",
+      "芬蘭"
+    ],
+    "Q34": [
+      "Suecia",
+      "Svezia",
+      "Sweden",
+      "السويد",
+      "スウェーデン",
+      "瑞典"
+    ],
+    "Q35": [
+      "Danimarca",
+      "Denmark",
+      "Dinamarca",
+      "الدنمارك",
+      "デンマーク",
+      "丹麥"
+    ],
+    "Q36": [
+      "Poland",
+      "Polonia",
+      "بولندا",
+      "ポーランド",
+      "波蘭"
+    ],
+    "Q38": [
+      "Italia",
+      "Italy",
+      "إيطاليا",
+      "イタリア",
+      "意大利"
+    ],
+    "Q39": [
+      "Suiza",
+      "Svizzera",
+      "Switzerland",
+      "سويسرا",
+      "スイス",
+      "瑞士"
+    ],
+    "Q40": [
+      "Austria",
+      "النمسا",
+      "オーストリア",
+      "奧地利"
+    ],
+    "Q41": [
+      "Grecia",
+      "Greece",
+      "اليونان",
+      "ギリシャ",
+      "希腊"
+    ],
+    "Q43": [
+      "Turchia",
+      "Turkey",
+      "Turquía",
+      "تركيا",
+      "トルコ",
+      "土耳其"
+    ],
+    "Q45": [
+      "Portogallo",
+      "Portugal",
+      "البرتغال",
+      "ポルトガル",
+      "葡萄牙"
+    ],
+    "Q55": [
+      "Netherlands",
+      "Paesi Bassi",
+      "Países Bajos",
+      "هولندا",
+      "オランダ",
+      "荷蘭"
+    ],
+    "Q77": [
+      "Uruguay",
+      "الأوروغواي",
+      "ウルグアイ",
+      "烏拉圭"
+    ],
+    "Q79": [
+      "Egipto",
+      "Egitto",
+      "Egypt",
+      "مصر",
+      "エジプト",
+      "埃及"
+    ],
+    "Q96": [
+      "Messico",
+      "Mexico",
+      "México",
+      "المكسيك",
+      "メキシコ",
+      "墨西哥"
+    ],
+    "Q145": [
+      "Regno Unito",
+      "Reino Unido",
+      "United Kingdom",
+      "المملكة المتحدة",
+      "イギリス",
+      "英国"
+    ],
+    "Q148": [
+      "Cina",
+      "People's Republic of China",
+      "República Popular China",
+      "الصين",
+      "中华人民共和国",
+      "中華人民共和国"
+    ],
+    "Q159": [
+      "Rusia",
+      "Russia",
+      "روسيا",
+      "ロシア",
+      "俄罗斯"
+    ],
+    "Q183": [
+      "Alemania",
+      "Germania",
+      "Germany",
+      "ألمانيا",
+      "ドイツ",
+      "德國"
+    ]
+  },
+  "relation_terms": {
+    "capital": [
+      "capital",
+      "capitale",
+      "首都",
+      "عاصمة"
+    ],
+    "currency": [
+      "currency",
+      "money",
+      "valuta",
+      "moneta",
+      "通貨",
+      "貨幣",
+      "货币",
+      "عملة",
+      "moneda",
+      "divisa"
+    ]
+  },
+  "templates": {
+    "zh": {
+      "capital": "{s}的首都是哪里？",
+      "currency": "{s}使用什么货币？",
+      "para_capital": "请告诉我{s}的首都。",
+      "para_currency": "我想知道{s}的货币名称。"
+    },
+    "it": {
+      "capital": "Qual è la capitale di {s}?",
+      "currency": "Qual è la valuta di {s}?",
+      "para_capital": "Mi indichi la capitale di {s}, per favore.",
+      "para_currency": "Che moneta si usa in {s}?"
+    },
+    "ja": {
+      "capital": "{s}の首都はどこですか？",
+      "currency": "{s}の通貨は何ですか？",
+      "para_capital": "{s}について、首都を教えてください。",
+      "para_currency": "{s}で使われる通貨を教えてください。"
+    },
+    "ar": {
+      "capital": "ما عاصمة {s}؟",
+      "currency": "ما عملة {s}؟",
+      "para_capital": "أخبرني عن عاصمة {s} من فضلك.",
+      "para_currency": "أريد معرفة عملة {s}."
+    },
+    "es": {
+      "capital": "¿Cuál es la capital de {s}?",
+      "currency": "¿Cuál es la moneda de {s}?",
+      "para_capital": "Dime la capital de {s}, por favor.",
+      "para_currency": "¿Qué divisa se utiliza en {s}?"
+    }
+  },
+  "entity_labels": {
+    "Q16": {
+      "zh": "加拿大",
+      "it": "Canada",
+      "ja": "カナダ",
+      "ar": "كندا",
+      "es": "Canadá",
+      "en": "Canada"
+    },
+    "Q17": {
+      "zh": "日本",
+      "it": "Giappone",
+      "ja": "日本",
+      "ar": "اليابان",
+      "es": "Japón",
+      "en": "Japan"
+    },
+    "Q20": {
+      "zh": "挪威",
+      "it": "Norvegia",
+      "ja": "ノルウェー",
+      "ar": "النرويج",
+      "es": "Noruega",
+      "en": "Norway"
+    },
+    "Q27": {
+      "zh": "愛爾蘭共和國",
+      "it": "Irlanda",
+      "ja": "アイルランド",
+      "ar": "جمهورية أيرلندا",
+      "es": "Irlanda",
+      "en": "Ireland"
+    },
+    "Q28": {
+      "zh": "匈牙利",
+      "it": "Ungheria",
+      "ja": "ハンガリー",
+      "ar": "المجر",
+      "es": "Hungría",
+      "en": "Hungary"
+    },
+    "Q30": {
+      "zh": "美國",
+      "it": "Stati Uniti d'America",
+      "ja": "アメリカ合衆国",
+      "ar": "الولايات المتحدة",
+      "es": "Estados Unidos",
+      "en": "United States"
+    },
+    "Q33": {
+      "zh": "芬蘭",
+      "it": "Finlandia",
+      "ja": "フィンランド",
+      "ar": "فنلندا",
+      "es": "Finlandia",
+      "en": "Finland"
+    },
+    "Q34": {
+      "zh": "瑞典",
+      "it": "Svezia",
+      "ja": "スウェーデン",
+      "ar": "السويد",
+      "es": "Suecia",
+      "en": "Sweden"
+    },
+    "Q35": {
+      "zh": "丹麥",
+      "it": "Danimarca",
+      "ja": "デンマーク",
+      "ar": "الدنمارك",
+      "es": "Dinamarca",
+      "en": "Denmark"
+    },
+    "Q36": {
+      "zh": "波蘭",
+      "it": "Polonia",
+      "ja": "ポーランド",
+      "ar": "بولندا",
+      "es": "Polonia",
+      "en": "Poland"
+    },
+    "Q38": {
+      "zh": "意大利",
+      "it": "Italia",
+      "ja": "イタリア",
+      "ar": "إيطاليا",
+      "es": "Italia",
+      "en": "Italy"
+    },
+    "Q39": {
+      "zh": "瑞士",
+      "it": "Svizzera",
+      "ja": "スイス",
+      "ar": "سويسرا",
+      "es": "Suiza",
+      "en": "Switzerland"
+    },
+    "Q40": {
+      "zh": "奧地利",
+      "it": "Austria",
+      "ja": "オーストリア",
+      "ar": "النمسا",
+      "es": "Austria",
+      "en": "Austria"
+    },
+    "Q41": {
+      "zh": "希腊",
+      "it": "Grecia",
+      "ja": "ギリシャ",
+      "ar": "اليونان",
+      "es": "Grecia",
+      "en": "Greece"
+    },
+    "Q43": {
+      "zh": "土耳其",
+      "it": "Turchia",
+      "ja": "トルコ",
+      "ar": "تركيا",
+      "es": "Turquía",
+      "en": "Turkey"
+    },
+    "Q45": {
+      "zh": "葡萄牙",
+      "it": "Portogallo",
+      "ja": "ポルトガル",
+      "ar": "البرتغال",
+      "es": "Portugal",
+      "en": "Portugal"
+    },
+    "Q55": {
+      "zh": "荷蘭",
+      "it": "Paesi Bassi",
+      "ja": "オランダ",
+      "ar": "هولندا",
+      "es": "Países Bajos",
+      "en": "Netherlands"
+    },
+    "Q77": {
+      "zh": "烏拉圭",
+      "it": "Uruguay",
+      "ja": "ウルグアイ",
+      "ar": "الأوروغواي",
+      "es": "Uruguay",
+      "en": "Uruguay"
+    },
+    "Q79": {
+      "zh": "埃及",
+      "it": "Egitto",
+      "ja": "エジプト",
+      "ar": "مصر",
+      "es": "Egipto",
+      "en": "Egypt"
+    },
+    "Q96": {
+      "zh": "墨西哥",
+      "it": "Messico",
+      "ja": "メキシコ",
+      "ar": "المكسيك",
+      "es": "México",
+      "en": "Mexico"
+    },
+    "Q145": {
+      "zh": "英国",
+      "it": "Regno Unito",
+      "ja": "イギリス",
+      "ar": "المملكة المتحدة",
+      "es": "Reino Unido",
+      "en": "United Kingdom"
+    },
+    "Q148": {
+      "zh": "中华人民共和国",
+      "it": "Cina",
+      "ja": "中華人民共和国",
+      "ar": "الصين",
+      "es": "República Popular China",
+      "en": "People's Republic of China"
+    },
+    "Q159": {
+      "zh": "俄罗斯",
+      "it": "Russia",
+      "ja": "ロシア",
+      "ar": "روسيا",
+      "es": "Rusia",
+      "en": "Russia"
+    },
+    "Q183": {
+      "zh": "德國",
+      "it": "Germania",
+      "ja": "ドイツ",
+      "ar": "ألمانيا",
+      "es": "Alemania",
+      "en": "Germany"
+    }
+  }
+}

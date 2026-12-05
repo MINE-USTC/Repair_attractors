@@ -1,0 +1,56 @@
+models:
+  qwen1p5b:
+    label: Qwen2.5-1.5B
+    hf_name: Qwen/Qwen2.5-1.5B-Instruct
+    dtype: bfloat16
+    device_map: auto
+  qwen7b:
+    label: Qwen2.5-7B
+    hf_name: Qwen/Qwen2.5-7B-Instruct
+    dtype: bfloat16
+    device_map: auto
+    promptaug:
+      learning_rate: 0.00015
+      epochs: 2
+      batch_size: 4
+      grad_accum_steps: 8
+  llama3b:
+    label: Llama-3.2-3B
+    hf_name: unsloth/Llama-3.2-3B-Instruct
+    dtype: bfloat16
+    device_map: auto
+
+seeds: [421, 422, 423]
+languages: [zh, it, ja, ar, es]
+
+promptaug:
+  train_subjects: 5272
+  validation_subjects: 753
+  test_subjects: 1507
+  lora_rank: 16
+  lora_alpha: 16
+  lora_dropout: 0.05
+  learning_rate: 0.0002
+  epochs: 3
+  batch_size: 8
+  grad_accum_steps: 4
+
+diagnostic_promptaug:
+  lora_rank: 8
+  train_pairs: 3000
+  training_ids: diagnostic_promptaug_training_ids.csv
+  seed: 421
+
+generation:
+  max_new_tokens: 32
+  temperature: 0.0
+  batch_size: 8
+
+candidate_scoring:
+  batch_size: 8
+  max_answer_tokens: 16
+
+easyedit:
+  rome_layer: 20
+  memit_layers: [17, 18, 19, 20, 21]
+  max_edits_per_batch: 1

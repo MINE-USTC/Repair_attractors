@@ -1,0 +1,17 @@
+outputs/
+runs/
+checkpoints/
+wandb/
+paper/
+/*.pdf
+*.log
+*.pt
+*.safetensors
+__pycache__/
+.venv/
+!data/
+!data/**/*.jsonl
+!data/**/*.json
+!data/**/*.csv
+data/benchmark/main_counterfactual_5lang.jsonl
+data/released_artifacts/

@@ -1,0 +1,80 @@
+--- a/easyeditor/models/SPHERE/SPHERE_main.py
++++ b/easyeditor/models/SPHERE/SPHERE_main.py
+@@ -62,14 +62,14 @@
+         print(os.path.abspath(hparams.P_loc))
+         print(f"The null-space projection matrix P does not exist and now calculate.")
+         W_out = nethook.get_parameter(model, f"{hparams.rewrite_module_tmp.format(hparams.layers[-1])}.weight")
+-        if "llama" in hparams.model_name.lower() or "gpt-j-6b" in hparams.model_name.lower():
++        if any(name in hparams.model_name.lower() for name in ("llama", "gpt-j-6b", "qwen")):
+             P = torch.zeros((len(hparams.layers), W_out.shape[1], W_out.shape[1]), device="cpu")
+         elif "gpt2-xl" in hparams.model_name.lower():
+             P = torch.zeros((len(hparams.layers), W_out.shape[0], W_out.shape[0]), device="cpu")
+         del W_out
+         for i, layer in enumerate(hparams.layers):
+             P[i,:,:] = get_project(model, tok, layer, hparams)
+-        torch.save(P, "null_space_project.pt")
++        torch.save(P, hparams.P_loc)
+         P_loaded = True
+     elif P_loaded == False:
+         P = torch.load(hparams.P_loc)
+@@ -119,6 +119,8 @@
+     returns: (1) Projected update matrix B_proj; (2) Soft projection matrix P_soft; (3) Eigenvectors U used in the projection
+     """
+     print(f"Projection Start with Cumulative ratio: {eta} and Suppression strength: {alpha}")
++    A = A.float()
++    B = B.float()
+     A_hat = A / (A.norm(dim=1, keepdim=True) + 1e-8)
+     C = (A_hat.T @ A_hat) / A_hat.size(0)
+     eigvals, eigvecs = eigh(C)
+--- a/easyeditor/models/eamet/eamet_main.py
++++ b/easyeditor/models/eamet/eamet_main.py
+@@ -285,10 +285,8 @@
+ 
+         cov_mat = hparams.mom2_update_weight[i] * cov.double() + (layer_ks @ layer_ks.T)
+         start_time = time.time()
+-        adj_k = torch.inverse(cov_mat.to(device)) @ layer_ks
++        adj_k = torch.linalg.solve(cov_mat.to(device), layer_ks)
+         print(f"computing inverse takes:{time.time()-start_time}")
+-        norm_of_inv= torch.norm(torch.inverse(cov_mat.to("cpu")))
+-        print(f"norm of inv:{norm_of_inv}")
+         resid = targets / (len(edit_layers) - i) # Distribute residual across layers
+         upd_matrix = resid @ adj_k.T
+ 
+--- a/easyeditor/models/rome/layer_stats.py
++++ b/easyeditor/models/rome/layer_stats.py
+@@ -1,8 +1,9 @@
++import json
+ import os
+ from pathlib import Path
+ 
+ import torch
+-from datasets import load_dataset
++from datasets import Dataset, load_dataset
+ from tqdm.auto import tqdm
+ from transformers import AutoModelForCausalLM, AutoTokenizer
+ 
+@@ -106,8 +107,22 @@
+             "wikitext2": ("Salesforce/wikitext", "wikitext-2-raw-v1"),
+             "wikipedia": ("wikimedia/wikipedia", "20231101.en"),
+         }
+-        dataset_name, dataset_config = dataset_map[ds_name]
+-        raw_ds = load_dataset(dataset_name, dataset_config)
++        if ds_name == "xaccess_counterfactual_train":
++            questions = {}
++            with open(os.environ["REPAIR_ATTRACTORS_BENCHMARK"], encoding="utf-8") as source:
++                for line in source:
++                    row = json.loads(line)
++                    if row["split"] != "train":
++                        continue
++                    sample = row.get("sample", {})
++                    for value in (row.get("x_original"), row.get("x_counterfactual"), sample.get("query_x")):
++                        text = str(value or "").strip()
++                        if text:
++                            questions[text] = None
++            raw_ds = {"train": Dataset.from_dict({"text": list(questions)})}
++        else:
++            dataset_name, dataset_config = dataset_map[ds_name]
++            raw_ds = load_dataset(dataset_name, dataset_config)
+         if hasattr(model.config, 'n_positions'):
+             maxlen = model.config.n_positions
+         elif hasattr(model.config, 'max_sequence_length'):
