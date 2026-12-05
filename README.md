@@ -31,6 +31,7 @@ The script trains PromptAug on Qwen2.5-1.5B, Qwen2.5-7B, and Llama-3.2-3B, runs 
 | Tables 1–2 and A1–A14 | `outputs/from_dataset/tables/` |
 | Figures 4–5 | `outputs/from_dataset/figures/promptaug_only/` |
 | Figure 6 and appendix plots | `outputs/from_dataset/figures/` |
+| Cross-editor probes and direction transfer | `outputs/from_dataset/runs/cross_method/` |
 
 Set `BENCHMARK` to use a local copy of the benchmark. For local pretrained weights, set `MODEL_ROOT` to a directory containing `Qwen2.5-1.5B-Instruct`, `Qwen2.5-7B-Instruct`, and `Llama-3.2-3B-Instruct`.
 

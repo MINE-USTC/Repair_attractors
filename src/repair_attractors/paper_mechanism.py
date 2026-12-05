@@ -38,6 +38,17 @@ def cache_states(model, tokenizer, rows, batch_size, deduplicate=False):
     prompts = [candidate_prompt(row, "P0") for row in rows]
     unique_prompts = list(dict.fromkeys(prompts)) if deduplicate else prompts
     outputs = generate_texts(model, tokenizer, unique_prompts, batch_size, 16)
+    residuals = last_input_states(model, tokenizer, unique_prompts, batch_size)
+    if deduplicate:
+        lookup = {prompt: i for i, prompt in enumerate(unique_prompts)}
+        indices = [lookup[prompt] for prompt in prompts]
+        outputs = [outputs[i] for i in indices]
+        residuals = residuals[indices]
+    return evaluate_rows(rows, outputs, "PromptAug", "mechanism"), residuals
+
+
+@torch.inference_mode()
+def last_input_states(model, tokenizer, prompts, batch_size, layers=None):
     states = []
     last_block = []
 
@@ -47,26 +58,24 @@ def cache_states(model, tokenizer, rows, batch_size, deduplicate=False):
 
     hook = model.model.layers[-1].register_forward_hook(capture)
     try:
-        for start in range(0, len(unique_prompts), batch_size):
+        for start in range(0, len(prompts), batch_size):
             inputs = tokenizer(
-                unique_prompts[start : start + batch_size], padding=True, return_tensors="pt",
+                prompts[start : start + batch_size], padding=True, return_tensors="pt",
             ).to(model.device)
             result = model(**inputs, output_hidden_states=True, use_cache=False)
             residuals = [h[:, -1] for h in result.hidden_states[1:-1]] + last_block
+            if layers is not None:
+                residuals = [residuals[layer] for layer in layers]
             states.append(torch.stack(residuals, dim=1).float().cpu().numpy())
             last_block.clear()
     finally:
         hook.remove()
-    residuals = np.concatenate(states)
-    if deduplicate:
-        lookup = {prompt: i for i, prompt in enumerate(unique_prompts)}
-        indices = [lookup[prompt] for prompt in prompts]
-        outputs = [outputs[i] for i in indices]
-        residuals = residuals[indices]
-    return evaluate_rows(rows, outputs, "PromptAug", "mechanism"), residuals
+    return np.concatenate(states)
 
 
-def probe_accuracy(rows, frame, states, discovery):
+def probe_accuracy(rows, frame, states, discovery, layers=None):
+    state_layers = enumerate(layers) if layers is not None else ((layer, layer) for layer in PROBE_LAYERS)
+    state_layers = list(state_layers)
     gold = pd.Series([row["sample"]["answer_entity_id"] for row in rows])
     repairs = pd.Series([row["y_original_entity_id"] for row in rows])
     groups = frame["group"]
@@ -83,14 +92,14 @@ def probe_accuracy(rows, frame, states, discovery):
         train, test = use & discovery, use & ~discovery
         if train.sum() < 50 or test.sum() < 50 or labels[train].nunique() < 2:
             continue
-        for layer in PROBE_LAYERS:
+        for index, layer in state_layers:
             scaler = StandardScaler()
-            fit = scaler.fit_transform(states[train, layer])
+            fit = scaler.fit_transform(states[train, index])
             classifier = RidgeClassifier(alpha=1.).fit(fit, labels[train])
             records.append({
                 "task": name, "method": "PromptAug", "layer": layer, "n_train": train.sum(),
                 "n_test": test.sum(), "n_classes": labels[train].nunique(),
-                "accuracy": classifier.score(scaler.transform(states[test, layer]), labels[test]),
+                "accuracy": classifier.score(scaler.transform(states[test, index]), labels[test]),
                 "chance": labels[test].value_counts(normalize=True).max(),
             })
     return pd.DataFrame(records)

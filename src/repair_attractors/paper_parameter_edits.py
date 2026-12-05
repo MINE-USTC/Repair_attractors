@@ -87,31 +87,46 @@ def edit_batches(data, cohort, batch_size, method=None):
 
 
 def run_edits(model, tokenizer, apply, hparams, batches, method, output, first_batch=0):
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("a" if first_batch else "w", encoding="utf-8") as handle:
+        for index, requests, rows, started in applied_batches(
+                model, tokenizer, apply, hparams, batches, method, first_batch):
+            prompts = [candidate_prompt(row, "P0") for row in rows]
+            texts = generate_texts(model, tokenizer, prompts, len(prompts), 24)
+            results = evaluate_rows(rows, texts, method, "repair_methods")
+            for record in results.to_dict("records"):
+                handle.write(json.dumps(record, ensure_ascii=False) + "\n")
+            handle.flush()
+            if index <= 3 or index % 20 == 0 or index == len(batches):
+                print(f"{method}: batch {index}/{len(batches)}, {len(requests)} edits, "
+                      f"{time.monotonic() - started:.1f}s for this batch", flush=True)
+
+
+def applied_batches(model, tokenizer, apply, hparams, batches, method, first_batch=0):
     weights = [model.get_parameter(hparams.rewrite_module_tmp.format(layer) + ".weight")
                for layer in hparams.layers]
     originals = [weight.detach().cpu().clone() for weight in weights]
     options = {"reset_cache": True} if method == "SPHERE" else {}
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with output.open("a" if first_batch else "w", encoding="utf-8") as handle:
-        for index, (requests, rows) in enumerate(batches[first_batch:], first_batch + 1):
-            started = time.monotonic()
-            try:
-                tokenizer.padding_side = "right"
-                apply(model, tokenizer, requests, hparams, **options)
-                prompts = [candidate_prompt(row, "P0") for row in rows]
-                texts = generate_texts(model, tokenizer, prompts, len(prompts), 24)
-                results = evaluate_rows(rows, texts, method, "repair_methods")
-                for record in results.to_dict("records"):
-                    handle.write(json.dumps(record, ensure_ascii=False) + "\n")
-                handle.flush()
-            finally:
-                with torch.no_grad():
-                    for weight, original in zip(weights, originals):
-                        weight.copy_(original)
-                tokenizer.padding_side = "left"
-            if index <= 3 or index % 20 == 0 or index == len(batches):
-                print(f"{method}: batch {index}/{len(batches)}, {len(requests)} edits, "
-                      f"{time.monotonic() - started:.1f}s for this batch", flush=True)
+    for index, (requests, rows) in enumerate(batches[first_batch:], first_batch + 1):
+        started = time.monotonic()
+        try:
+            tokenizer.padding_side = "right"
+            apply(model, tokenizer, requests, hparams, **options)
+            yield index, requests, rows, started
+        finally:
+            with torch.no_grad():
+                for weight, original in zip(weights, originals):
+                    weight.copy_(original)
+            tokenizer.padding_side = "left"
+
+
+def configure_editor(easyedit, method, hparams_path, stats_dir, device, data):
+    os.environ["REPAIR_ATTRACTORS_BENCHMARK"] = str(data.resolve())
+    hparams_type, apply = load_editor(easyedit, method)
+    values = hparams_type.construct_float_from_scientific_notation(yaml.safe_load(hparams_path.read_text()))
+    values["stats_dir"] = str(stats_dir)
+    values["device"] = int(device.rsplit(":", 1)[-1])
+    return apply, hparams_type(**values)
 
 
 def main():
@@ -127,12 +142,8 @@ def main():
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--device", default="cuda:0")
     args = parser.parse_args()
-    os.environ["REPAIR_ATTRACTORS_BENCHMARK"] = str(args.data.resolve())
-    hparams_type, apply = load_editor(args.easyedit, args.method)
-    values = hparams_type.construct_float_from_scientific_notation(yaml.safe_load(args.hparams.read_text()))
-    values["stats_dir"] = str(args.stats_dir)
-    values["device"] = int(args.device.rsplit(":", 1)[-1])
-    hparams = hparams_type(**values)
+    apply, hparams = configure_editor(args.easyedit, args.method, args.hparams, args.stats_dir,
+                                      args.device, args.data)
     if args.method == "SPHERE":
         args.output.mkdir(parents=True, exist_ok=True)
         hparams.P_loc = str(args.output / "sphere_null_space_project.pt")

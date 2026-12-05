@@ -88,3 +88,13 @@ done
   --candidates "$RUN_DIR/candidates_qwen1p5b_421.csv.gz" \
   --device "$DEVICE" "${mechanism_base[@]}"
 "$PYTHON_BIN" -m repair_attractors.camera_ready --runs "$RUN_DIR" --tables "$TABLE_DIR" --figures "$FIGURE_DIR"
+
+CROSS_METHOD_DIR="$RUN_DIR/cross_method"
+cross_method_args=(
+  --data "$DATASET" --cohort "$REPAIR_COHORT" --output "$CROSS_METHOD_DIR"
+  --adapter "$RUN_DIR/mechanism/diagnostic_promptaug_paper.pt"
+  --easyedit "$EASYEDIT_ROOT" --stats-dir "$RUN_DIR/easyedit_stats" --device "$DEVICE"
+)
+for method in PromptAug ROME EAMET summarize; do
+  "$PYTHON_BIN" -m repair_attractors.paper_cross_method "$method" "${cross_method_args[@]}" "${mechanism_base[@]}"
+done
