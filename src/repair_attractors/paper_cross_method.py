@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import torch
+from sklearn.metrics import roc_auc_score
 
 from .config import load_models_config
 from .eval_reference_base import evaluate_rows, generate_texts, stable_int
@@ -106,12 +107,36 @@ def collect(args, by_case):
     np.save(args.output / f"{args.method}_residuals.npy", states.astype(np.float16))
 
 
+
+def validation_bootstrap(by_case, discovery):
+    subjects = np.array([case.split("::", 1)[0] for case, entries in by_case.items() for _ in entries])
+    clusters = [np.flatnonzero((subjects == subject) & ~discovery)
+                for subject in np.unique(subjects[~discovery])]
+    rng = np.random.default_rng(SEED)
+    draws = rng.integers(len(clusters), size=(1000, len(clusters)))
+    return [np.concatenate([clusters[index] for index in draw]) for draw in draws]
+
+
+def transfer_intervals(samples, structural, correct, overrepair, margins):
+    estimates = {"Margin": [], "Overrepair": []}
+    for sample in samples:
+        chosen = sample[structural[sample]]
+        scores = margins[chosen]
+        for metric, labels, values in (("Margin", correct[chosen], scores),
+                                       ("Overrepair", overrepair[chosen], -scores)):
+            if labels.any() and not labels.all():
+                estimates[metric].append(roc_auc_score(labels, values))
+    return {f"{name}_{tail}": value for name, values in estimates.items() if values
+            for tail, value in zip(("low", "high"), np.percentile(values, [2.5, 97.5]))}
+
+
 def summarize(output, by_case):
     rows = [row for entries in by_case.values() for row, _ in entries]
     discovery = np.array([split for entries in by_case.values() for _, split in entries])
     frames = {name: pd.read_csv(output / f"{name}_responses.csv") for name in METHODS}
     states = {name: np.load(output / f"{name}_residuals.npy").astype(np.float32) for name in METHODS}
     axes = {name: direction_scores(frames[name], states[name], discovery) for name in METHODS}
+    samples = validation_bootstrap(by_case, discovery)
     probes = []
     counts = []
     metrics = []
@@ -147,6 +172,10 @@ def summarize(output, by_case):
                                              for array in axes[target]]
                 correct_margin = margins[correct & ~discovery].mean()
                 overrepair_margin = margins[overrepair & ~discovery].mean()
+                if layer == 23:
+                    measures.update(transfer_intervals(
+                        samples, (correct | failed).to_numpy(), correct.to_numpy(), overrepair.to_numpy(), margins,
+                    ))
                 metrics.append({"source": source, "target": target, "layer": layer, **measures,
                                 "correct_margin": correct_margin, "overrepair_margin": overrepair_margin,
                                 "margin_gap": correct_margin - overrepair_margin,
