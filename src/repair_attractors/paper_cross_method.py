@@ -73,7 +73,8 @@ def collect(args, by_case):
     positions = {item: index for index, item in enumerate(order)}
     recorded = []
     if args.method == "PromptAug":
-        install_promptaug(model, load_models_config()["promptaug"])
+        config = load_models_config()
+        install_promptaug(model, {**config["promptaug"], **config["diagnostic_promptaug"]})
         load_adapter(model, args.adapter)
         model.eval()
         rows = [row for entries in by_case.values() for row, _ in entries]
@@ -114,11 +115,12 @@ def summarize(output, by_case):
     probes = []
     counts = []
     metrics = []
+    geometry = []
     for target in METHODS:
         frame = frames[target]
         probe = probe_accuracy(rows, frame, states[target], discovery, PROBE_LAYERS)
         probes.append(probe.assign(method=target))
-        correct, _, overrepair = behavior_masks(frame)
+        correct, failed, overrepair = behavior_masks(frame)
         preserved = frame["group"].isin(PRESERVATION_GROUPS) & frame["correct"].eq(1)
         for split, mask in (("discovery", discovery), ("validation", ~discovery)):
             counts.append({"method": target, "split": split, "n": mask.sum(),
@@ -131,7 +133,16 @@ def summarize(output, by_case):
                 unit_states = states[target][:, index]
                 unit_states = unit_states / np.maximum(np.linalg.norm(unit_states, axis=1, keepdims=True), 1e-6)
                 map_axis, magnet_axis = [axis / max(np.linalg.norm(axis), 1e-6) for axis in directions]
-                margins = unit_states @ (map_axis - magnet_axis)
+                map_cosine = unit_states @ map_axis
+                magnet_cosine = unit_states @ magnet_axis
+                margins = map_cosine - magnet_cosine
+                if source == target:
+                    for name, mask in (("correct_structural", correct), ("overrepair", overrepair),
+                                       ("other_structural_error", failed & ~overrepair)):
+                        validation = mask & ~discovery
+                        geometry.append({"method": target, "layer": layer, "group": name,
+                                         "n": validation.sum(), "cos_map": map_cosine[validation].mean(),
+                                         "cos_magnet": magnet_cosine[validation].mean()})
                 target_map, target_magnet = [array[index] / max(np.linalg.norm(array[index]), 1e-6)
                                              for array in axes[target]]
                 correct_margin = margins[correct & ~discovery].mean()
@@ -144,6 +155,7 @@ def summarize(output, by_case):
     write_csv(output / "cross_method_probes.csv", pd.concat(probes, ignore_index=True))
     write_csv(output / "cross_method_counts.csv", pd.DataFrame(counts))
     write_csv(output / "cross_method_transfer.csv", pd.DataFrame(metrics))
+    write_csv(output / "cross_method_geometry.csv", pd.DataFrame(geometry))
 
 
 def main():
